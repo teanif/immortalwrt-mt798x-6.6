@@ -20,7 +20,7 @@ jobs:
       - name: 安装编译依赖
         run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential clang flex bison gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3-setuptools rsync swig unzip zlib1g-dev file wget
 
-      - name: 拉取源码并锁定到 6.6.95 版本
+      - name: 拉取源码并锁定内核版本
         run: |
           git clone --shallow-since=2026-05-09 --branch openwrt-24.10-6.6 --single-branch https://github.com/padavanonly/immortalwrt-mt798x-6.6 openwrt
           cd openwrt
@@ -35,19 +35,19 @@ jobs:
       - name: 生成编译配置
         run: |
           cd openwrt
-          : > .config
-          echo "CONFIG_TARGET_mediatek=y" >> .config
-          echo "CONFIG_TARGET_mediatek_filogic=y" >> .config
+          cp defconfig/mt7986-ax6000.config .config
+          sed -i '/^CONFIG_TARGET_DEVICE_/d' .config
+          sed -i '/^CONFIG_TARGET_DEVICE_PACKAGES_/d' .config
+          sed -i '/^CONFIG_TARGET_PROFILE=/d' .config
           echo "CONFIG_TARGET_mediatek_filogic_DEVICE_netcore_n60-pro=y" >> .config
-          echo "CONFIG_MTK_WHNAT_SUPPORT=m" >> .config
-          echo "CONFIG_PACKAGE_kmod-mediatek_hnat=y" >> .config
-          echo "CONFIG_WED_HW_RRO_SUPPORT=y" >> .config
+          echo "CONFIG_PACKAGE_kmod-usb3=y" >> .config
+          echo "CONFIG_PACKAGE_automount=y" >> .config
           echo "CONFIG_PACKAGE_luci-app-oaf=y" >> .config
           echo "CONFIG_PACKAGE_appfilter=y" >> .config
           echo "CONFIG_PACKAGE_kmod-oaf=y" >> .config
           make defconfig
-          echo "===== 配置校验 ====="
-          grep -E "netcore_n60-pro|hnat|WHNAT|WED_HW|luci-app-oaf|CONFIG_PACKAGE_appfilter|CONFIG_PACKAGE_kmod-oaf" .config
+          echo "===== 设备与配置校验 ====="
+          grep -E "DEVICE_netcore_n60-pro|PACKAGE_kmod-mt_wifi|PACKAGE_mtwifi-cfg|PACKAGE_kmod-warp|PACKAGE_kmod-mediatek_hnat|PACKAGE_luci-app-oaf|PACKAGE_appfilter|PACKAGE_kmod-oaf|PACKAGE_kmod-usb3" .config
 
       - name: 预下载源码包
         run: cd openwrt && make download -j8
@@ -74,5 +74,5 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: n60pro-oaf
+          name: n60pro-oaf-wifi
           path: out/*
