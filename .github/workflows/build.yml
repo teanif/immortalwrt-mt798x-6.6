@@ -20,10 +20,15 @@ jobs:
       - name: 安装编译依赖
         run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential clang flex bison gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3-setuptools rsync swig unzip zlib1g-dev file wget
 
-      - name: 拉取源码并加入 OAF 源
+      - name: 拉取源码并锁定到 6.6.95 版本
         run: |
-          git clone --depth=1 https://github.com/padavanonly/immortalwrt-mt798x-6.6 openwrt
+          git clone --shallow-since=2026-05-09 --branch openwrt-24.10-6.6 --single-branch https://github.com/padavanonly/immortalwrt-mt798x-6.6 openwrt
           cd openwrt
+          SHA=$(git log -1 --before=2026-05-12T00:00:00Z --format=%H)
+          echo "锁定提交: $SHA"
+          git checkout $SHA
+          echo "===== 内核版本（应为 .95）====="
+          grep LINUX_VERSION-6.6 include/kernel-6.6
           echo "src-git oaf https://github.com/destan19/OpenAppFilter.git" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
@@ -41,9 +46,6 @@ jobs:
           make defconfig
           echo "===== 配置校验 ====="
           grep -E "netcore_n60-pro|luci-app-oaf|CONFIG_PACKAGE_appfilter|CONFIG_PACKAGE_kmod-oaf" .config
-          echo "===== 资源 ====="
-          free -h
-          df -h /
 
       - name: 预下载源码包
         run: cd openwrt && make download -j8
@@ -51,11 +53,10 @@ jobs:
       - name: 编译固件
         run: cd openwrt && make -j4
 
-      - name: 失败后详细重试内核编译
+      - name: 失败后详细重试
         if: failure()
         run: |
           cd openwrt
-          echo "===== 清理后单线程详细重跑 target/linux ====="
           make target/linux/clean
           make target/linux/compile V=s -j1 2>&1 | tail -400
 
