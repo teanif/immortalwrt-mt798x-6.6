@@ -17,15 +17,6 @@ jobs:
           large-packages: true
           swap-storage: false
 
-      - name: 增加交换分区
-        run: |
-          sudo fallocate -l 6G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
-          free -h
-          df -h /
-
       - name: 安装编译依赖
         run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential clang flex bison gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3-setuptools rsync swig unzip zlib1g-dev file wget
 
@@ -50,28 +41,23 @@ jobs:
           make defconfig
           echo "===== 配置校验 ====="
           grep -E "netcore_n60-pro|luci-app-oaf|CONFIG_PACKAGE_appfilter|CONFIG_PACKAGE_kmod-oaf" .config
-          echo "===== OAF 源 ====="
-          ls package/feeds/oaf/
+          echo "===== 资源 ====="
+          free -h
+          df -h /
 
       - name: 预下载源码包
-        run: cd openwrt && make download -j4
+        run: cd openwrt && make download -j8
 
       - name: 编译固件
-        run: |
-          cd openwrt
-          free -h
-          make -j2
+        run: cd openwrt && make -j4
 
-      - name: 失败诊断
+      - name: 失败后详细重试内核编译
         if: failure()
         run: |
-          echo "===== 内存 ====="
-          free -h
-          echo "===== 磁盘 ====="
-          df -h /
-          echo "===== 是否被 OOM 杀掉 ====="
-          sudo dmesg | grep -i -E "out of memory|killed process|oom" | tail -20
-          echo "(以上为空则不是内存问题)"
+          cd openwrt
+          echo "===== 清理后单线程详细重跑 target/linux ====="
+          make target/linux/clean
+          make target/linux/compile V=s -j1 2>&1 | tail -400
 
       - name: 收集产物
         if: success()
