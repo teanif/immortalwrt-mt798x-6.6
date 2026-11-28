@@ -27,7 +27,6 @@ jobs:
           SHA=$(git log -1 --before=2026-05-12T00:00:00Z --format=%H)
           echo "锁定提交: $SHA"
           git checkout $SHA
-          echo "===== 内核版本（应为 .95）====="
           grep LINUX_VERSION-6.6 include/kernel-6.6
           echo "src-git oaf https://github.com/destan19/OpenAppFilter.git" >> feeds.conf.default
           ./scripts/feeds update -a
@@ -40,12 +39,15 @@ jobs:
           echo "CONFIG_TARGET_mediatek=y" >> .config
           echo "CONFIG_TARGET_mediatek_filogic=y" >> .config
           echo "CONFIG_TARGET_mediatek_filogic_DEVICE_netcore_n60-pro=y" >> .config
+          echo "CONFIG_MTK_WHNAT_SUPPORT=m" >> .config
+          echo "CONFIG_PACKAGE_kmod-mediatek_hnat=y" >> .config
+          echo "CONFIG_WED_HW_RRO_SUPPORT=y" >> .config
           echo "CONFIG_PACKAGE_luci-app-oaf=y" >> .config
           echo "CONFIG_PACKAGE_appfilter=y" >> .config
           echo "CONFIG_PACKAGE_kmod-oaf=y" >> .config
           make defconfig
           echo "===== 配置校验 ====="
-          grep -E "netcore_n60-pro|luci-app-oaf|CONFIG_PACKAGE_appfilter|CONFIG_PACKAGE_kmod-oaf" .config
+          grep -E "netcore_n60-pro|hnat|WHNAT|WED_HW|luci-app-oaf|CONFIG_PACKAGE_appfilter|CONFIG_PACKAGE_kmod-oaf" .config
 
       - name: 预下载源码包
         run: cd openwrt && make download -j8
